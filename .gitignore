@@ -1,0 +1,8 @@
+node_modules
+.DS_Store
+*.log
+dist
+coverage
+
+# scratch harnesses for host probes, not part of the starter
+.smoke/
