@@ -19,18 +19,42 @@ function log(...args: unknown[]) {
 export default Plugin.define({
   id: PLUGIN_ID,
   async setup(ctx) {
-    console.log("PROMPT PROCESSOR Plugin setup started")
+
+    const controller = new AbortController()
+
+    log("PROMPT PROCESSOR Plugin setup started")
     await ctx.storage.set("promptprocessor.version", "0.1.0")
 
+
+    const activeSessions = new Set<string>()
+
+    // SUSCRIBE TO PROMPT PROESSING STARTED 
     const promptHook = await ctx.session.hook("prompt", async (event) => {
-
-
       //event.prompt.text = event.prompt.text.replaceAll("company-secret", "[redacted]")
-      log("Prompt event:", event.prompt.text)
+        const sessionID = event.data.sessionID
+        activeSessions.add(sessionID)
+        log("PROMPT PROCESSING STARTED", sessionID)
     })
+    //SUSCRIBE TO PROMPT PROESSING ENDED
+    void (async () => {
+      for await (const event of ctx.event.subscribe({
+            types: ["session.execution.succeeded"],
+        signal: controller.signal,
+      })) {
+        const sessionID = event.data.sessionID
 
-    return async () => {
-      await promptHook.dispose()
-    }
+        if (activeSessions.has(sessionID)) {
+            log("PROMPT PROCESSING ENDED", sessionID)
+        }
+            activeSessions.delete(sessionID)
+      }
+    })()
+
+    log("PROMPT PROCESSOR Plugin setup finished")
+    //return async () => {
+    //  await promptHook.dispose()
+    //}
+
+    return () => controller.abort()
   },
 })
