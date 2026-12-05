@@ -164,3 +164,21 @@ See `docs/V2-COMPATIBILITY.md` before changing plugin entrypoints or configurati
 - OpenCode 2 migration from V1: https://opencode.ai/v2/docs/build/plugins/migrate-from-v1/
 
 The repository intentionally keeps URLs in documentation rather than copying large API definitions that can become stale.
+
+
+## Testing
+
+This command launches a stand alone instances and runs the prompt 'test prompt'
+opencode run --standalone --print-logs --log-level debug  --model nvidia/moonshotai/kimi-k3.1-pro  "test prompt"
+
+# Monitor de debuf file with:
+Windows:
+
+```
+Get-Content .\plugin-debug.log -Wait
+```
+Linux/Unix:
+```
+tail -f plugin-debug.log
+```
+
