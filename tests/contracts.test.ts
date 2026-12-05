@@ -134,7 +134,7 @@ describe("example catalog invariants", () => {
       const exportsField = manifest(name).exports
       const expected = example.entry === "tui.tsx" ? { "./tui": "./tui.tsx" } : { ".": "./index.ts" }
       expect(exportsField).toEqual(expected)
-      expect(existsSync(new URL(`../examples/${name}/${example.entry}`, import.meta.url).pathname)).toBe(true)
+      expect(existsSync(new URL(`../examples/${name}/${example.entry}`, import.meta.url))).toBe(true)
     }
   })
 
