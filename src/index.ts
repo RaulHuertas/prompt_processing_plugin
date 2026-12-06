@@ -43,19 +43,27 @@ export default Plugin.define({
         log("EVENT RECEIVED", event.type, event.data)
         if (event.type === "session.execution.started"){
             const sessionID = event.data.sessionID
-            if (activeSessions.delete(sessionID)) {
-              log("PROMPT PROCESSING STARTED", sessionID)
-            }
-        }
-        else if (
+            log("PROMPT PROCESSING STARTED", sessionID)
+            log("event.data", event.data)
+            log("event.data.response", event.data.response)
+            log("event.data.response.text", event.data.response?.text)
+            log("event.data.title", event.data.title)
+            log("PROMPT PROCESSING STARTED RESULT", sessionID, event.data.response?.text)
+            activeSessions.add(sessionID)  
+        } else if (
             (event.type === "session.execution.succeeded") ||
             (event.type === "session.execution.failed") ||
             (event.type === "session.execution.interrupted")
         ){
             const sessionID = event.data.sessionID
-            if (activeSessions.delete(sessionID)) {
-              log("PROMPT PROCESSING ENDED", sessionID)
-            }
+            log("PROMPT PROCESSING ENDED", sessionID)
+            log("event.data", event.data)
+            log("event.data.response", event.data.response)
+            log("event.data.response.text", event.data.response?.text)
+            log("event.data.title", event.data.title)
+            log("PROMPT PROCESSING ENDED RESULT", sessionID, event.data.response?.text)
+            activeSessions.delete(sessionID)
+
         }
       }
     })()
