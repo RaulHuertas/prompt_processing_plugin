@@ -93,6 +93,9 @@ class Session{
     ){
 
     }
+    function toString(): string {
+        return 'OC'+this.name.substr(this.name.length-4)
+    }
 }
 
 async function getSessionName(sessionID: string, ctx : Plugin.Context): Promise<string> {
@@ -128,7 +131,8 @@ export default Plugin.define({
             const sessionID = event.data.sessionID
             log("PROMPT PROCESSING STARTED", sessionID)
             log("event.data", event.data)
-            activeSessions.add( new Session(sessionID, await getSessionName(sessionID, ctx)) )
+            const session = new Session(sessionID, await getSessionName(sessionID, ctx))
+            activeSessions.add( session ) 
             await sendPlaceAgentStatus('OpenCode', true, DEFAULT_SERIAL_PORT);
         } else if (
             (event.type === "session.execution.succeeded") ||
@@ -138,9 +142,11 @@ export default Plugin.define({
             const sessionID = event.data.sessionID
             log("PROMPT PROCESSING ENDED", sessionID)
             log("event.data", event.data)
-            for (const session of activeSessions) {
-              if( session.id === sessionID ) {
-                activeSessions.delete(session)
+            var session = null;
+            for (const session_elm of activeSessions) {
+              if( session_elm.id === sessionID ) {
+                session = session_elm
+                activeSessions.delete(session_elm)
                 break // remove if id is unique
               }
             }
