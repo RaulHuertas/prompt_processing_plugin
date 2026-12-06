@@ -94,7 +94,7 @@ class Session{
 
     }
     toString(): string {
-        return 'OC-'+this.id.substr(this.id.length-4)
+        return this.name.substr(0,8)
     }
 }
 
