@@ -93,8 +93,8 @@ class Session{
     ){
 
     }
-    function toString(): string {
-        return 'OC'+this.name.substr(this.name.length-4)
+    toString(): string {
+        return 'OC-'+this.id.substr(this.id.length-4)
     }
 }
 
@@ -133,7 +133,7 @@ export default Plugin.define({
             log("event.data", event.data)
             const session = new Session(sessionID, await getSessionName(sessionID, ctx))
             activeSessions.add( session ) 
-            await sendPlaceAgentStatus('OpenCode', true, DEFAULT_SERIAL_PORT);
+            await sendPlaceAgentStatus(session.toString(), true, DEFAULT_SERIAL_PORT);
         } else if (
             (event.type === "session.execution.succeeded") ||
             (event.type === "session.execution.failed") ||
@@ -142,7 +142,7 @@ export default Plugin.define({
             const sessionID = event.data.sessionID
             log("PROMPT PROCESSING ENDED", sessionID)
             log("event.data", event.data)
-            var session = null;
+            var session : Session | undefined = undefined;
             for (const session_elm of activeSessions) {
               if( session_elm.id === sessionID ) {
                 session = session_elm
@@ -150,7 +150,9 @@ export default Plugin.define({
                 break // remove if id is unique
               }
             }
-            await sendPlaceAgentStatus('OpenCode', false, DEFAULT_SERIAL_PORT);
+            if (session){
+                await sendPlaceAgentStatus(session.toString(), false, DEFAULT_SERIAL_PORT);
+            }
         }
       }
     })()
