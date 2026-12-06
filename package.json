@@ -15,7 +15,8 @@
     "verify": "bun run check:v2 && bun run typecheck && bun test"
   },
   "dependencies": {
-    "@opencode/plugin": "2.0.16"
+    "@opencode/plugin": "2.0.16",
+    "serialport": "^13.0.0"
   },
   "peerDependencies": {
     "@opentui/core": ">=0.5.8",

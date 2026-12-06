@@ -3,10 +3,104 @@ import { PLUGIN_ID } from "./constants"
 
 import { appendFileSync } from "node:fs"
 
+import { SerialPort } from 'serialport';
+
+//SERIAL PORT CODE
+const ACTIVE_STATUSES: ReadonlySet<string> = new Set(['running', 'streaming']);
+const END_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'completed', 'error', 'idle']);
+const HEX_ID_LENGTH: number = 4;
+const DEFAULT_MONITOR_VID: string = '3030';
+const DEFAULT_MONITOR_PID: string = '1001';
+type SerialPortInfo = Awaited<ReturnType<typeof SerialPort.list>>[number];
+
+const normalizeUsbId = (value: string): string =>
+  value.trim().toLowerCase().replace(/^0x/, '').padStart(HEX_ID_LENGTH, '0');
+
+//export const detectMonitorPort = async (vid: string, pid: string): Promise<string | null> => {
+//  const normalizedVid: string = normalizeUsbId(vid);
+//  const normalizedPid: string = normalizeUsbId(pid);
+//  const ports: SerialPortInfo[] = await SerialPort.list();
+//
+//  for (const port of ports) {
+//    if (!port.vendorId || !port.productId) {
+//      continue;
+//    }
+//
+//    if (normalizeUsbId(port.vendorId) !== normalizedVid) {
+//      continue;
+//    }
+//
+//    if (normalizeUsbId(port.productId) !== normalizedPid) {
+//      continue;
+//    }
+//
+//    return port.path;
+//  }
+//
+//  return null;
+//};
+
+export const sendPlaceAgentStatus = async (
+  agentName: string,
+  agentStatus: boolean,
+  portPath?: string
+): Promise<void> => {
+    return  Promise.resolve();
+    //const resolvedPortPath: string | null =
+    //portPath ?? (await detectMonitorPort(DEFAULT_MONITOR_VID, DEFAULT_MONITOR_PID));
+  
+    //if (!resolvedPortPath) {
+    //  log(
+    //    "Could not detect monitor serial port "
+    //  );
+    //  return  Promise.resolve();
+    //}
+  
+    //const agentStatusValue: string = agentStatus ? '1' : '0';
+    //const command: string = `AT+PlaceAgentStatus=${agentName},${agentStatusValue}\r\n`;
+    //const port: SerialPort = new SerialPort({
+    //  path: resolvedPortPath,
+    //  baudRate: 115200,
+    //  autoOpen: false,
+    //});
+  
+    //await new Promise<void>((resolve, reject) => {
+    //  port.open((openError?: Error | null) => {
+    //    if (openError) {
+    //      reject(openError);
+    //      return;
+    //    }
+  
+    //    port.write(command, (writeError?: Error | null) => {
+    //      if (writeError) {
+    //        void port.close();
+    //        reject(writeError);
+    //        return;
+    //      }
+  
+    //      port.drain((drainError?: Error | null) => {
+    //        if (drainError) {
+    //          void port.close();
+    //          reject(drainError);
+    //          return;
+    //        }
+  
+    //        port.close((closeError?: Error | null) => {
+    //          if (closeError) {
+    //            reject(closeError);
+    //            return;
+    //          }
+  
+    //          resolve();
+    //        });
+    //      });
+    //    });
+    //  });
+    //});
+};
+
+//LOGGING FUNCTION
 function log(...args: unknown[]) {
-    console.log(
-        '\nMSG RECEIVED\n'
-    )
     console.log(
     args.map(String).join(" ") + "\n"
     )
@@ -24,7 +118,6 @@ export default Plugin.define({
 
     log("PROMPT PROCESSOR Plugin setup started")
     await ctx.storage.set("promptprocessor.version", "0.1.0")
-
 
     const activeSessions = new Set<string>()
 
@@ -45,11 +138,8 @@ export default Plugin.define({
             const sessionID = event.data.sessionID
             log("PROMPT PROCESSING STARTED", sessionID)
             log("event.data", event.data)
-            log("event.data.response", event.data.response)
-            log("event.data.response.text", event.data.response?.text)
-            log("event.data.title", event.data.title)
-            log("PROMPT PROCESSING STARTED RESULT", sessionID, event.data.response?.text)
             activeSessions.add(sessionID)  
+            //await sendPlaceAgentStatus('OpenCode', true);
         } else if (
             (event.type === "session.execution.succeeded") ||
             (event.type === "session.execution.failed") ||
@@ -58,21 +148,13 @@ export default Plugin.define({
             const sessionID = event.data.sessionID
             log("PROMPT PROCESSING ENDED", sessionID)
             log("event.data", event.data)
-            log("event.data.response", event.data.response)
-            log("event.data.response.text", event.data.response?.text)
-            log("event.data.title", event.data.title)
-            log("PROMPT PROCESSING ENDED RESULT", sessionID, event.data.response?.text)
             activeSessions.delete(sessionID)
-
+            //await sendPlaceAgentStatus('OpenCode', false);
         }
       }
     })()
 
-
     log("PROMPT PROCESSOR Plugin setup finished")
-    //return async () => {
-    //  await promptHook.dispose()
-    //}
 
     return () => controller.abort()
   },
