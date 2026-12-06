@@ -10,10 +10,10 @@ function log(...args: unknown[]) {
     console.log(
     args.map(String).join(" ") + "\n"
     )
-  appendFileSync(
-    "plugin-debug.log",
-    args.map(String).join(" ") + "\n"
-  )
+    appendFileSync(
+      "plugin-debug.log",
+      "\udb85\ude9d"+args.map(String).join(" ") + "\n"
+    )
 }
 
 export default Plugin.define({
@@ -31,24 +31,35 @@ export default Plugin.define({
     // SUSCRIBE TO PROMPT PROESSING STARTED 
     const promptHook = await ctx.session.hook("prompt", async (event) => {
       //event.prompt.text = event.prompt.text.replaceAll("company-secret", "[redacted]")
-        const sessionID = event.data.sessionID
+        const sessionID = event.sessionID
         activeSessions.add(sessionID)
-        log("PROMPT PROCESSING STARTED", sessionID)
+        log("PROMPT CAPTURED BUT NOT MODIFIED", sessionID)
     })
-    //SUSCRIBE TO PROMPT PROESSING ENDED
+    //SUSCRIBE TO SESSION EXECUTION STARTED AND SUCCEEDED EVENTS
     void (async () => {
       for await (const event of ctx.event.subscribe({
-            types: ["session.execution.succeeded"],
         signal: controller.signal,
       })) {
-        const sessionID = event.data.sessionID
-
-        if (activeSessions.has(sessionID)) {
-            log("PROMPT PROCESSING ENDED", sessionID)
+        log("EVENT RECEIVED", event.type, event.data)
+        if (event.type === "session.execution.started"){
+            const sessionID = event.data.sessionID
+            if (activeSessions.delete(sessionID)) {
+              log("PROMPT PROCESSING STARTED", sessionID)
+            }
         }
-            activeSessions.delete(sessionID)
+        else if (
+            (event.type === "session.execution.succeeded") ||
+            (event.type === "session.execution.failed") ||
+            (event.type === "session.execution.interrupted")
+        ){
+            const sessionID = event.data.sessionID
+            if (activeSessions.delete(sessionID)) {
+              log("PROMPT PROCESSING ENDED", sessionID)
+            }
+        }
       }
     })()
+
 
     log("PROMPT PROCESSOR Plugin setup finished")
     //return async () => {
