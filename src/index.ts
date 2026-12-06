@@ -1,7 +1,7 @@
 import { Plugin } from "@opencode/plugin"
 import { PLUGIN_ID } from "./constants"
 import { appendFileSync } from "node:fs"
-import { list } from 'bun-serial'
+import { list, SerialPort } from 'bun-serial'
 
 //SERIAL PORT CODE
 const ACTIVE_STATUSES: ReadonlySet<string> = new Set(['running', 'streaming']);
@@ -9,21 +9,21 @@ const END_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'completed', 'er
 const HEX_ID_LENGTH: number = 4;
 const DEFAULT_MONITOR_VID: string = '3030';
 const DEFAULT_MONITOR_PID: string = '1001';
-//type SerialPortInfo = Awaited<ReturnType<typeof SerialPort.list>>[number];
+const DEFAULT_SERIAL_PORT: string = "COM4"
 
 const normalizeUsbId = (value: string): string =>
   value.trim().toLowerCase().replace(/^0x/, '').padStart(HEX_ID_LENGTH, '0');
 
 
-const detectMonitorPort = async (vid: string, pid: string): Promise<string | null> => {
+const detectMonitorPort = async (vid: string, pid: string): Promise<string> => {
   const normalizedVid: string = normalizeUsbId(vid);
   const normalizedPid: string = normalizeUsbId(pid);
-  console.log(Object.getOwnPropertyNames(SerialPort));
 
   try{
       //const ports = await SerialPort.list();
       //const ports = await SerialPort.list()
       for (const port of await list()) {
+          log("Detected serial port:", port.path, "VID:", port.vendorId, "PID:", port.productId);
           if (!port.vendorId || !port.productId) {
             continue;
           }
@@ -41,11 +41,11 @@ const detectMonitorPort = async (vid: string, pid: string): Promise<string | nul
   }
   catch (error) {
         log("Error detecting monitor serial port", error)
-        return null
+        return ""
   }
 
 
-  return null;
+  return "";
 };
 
 export const sendPlaceAgentStatus = async (
@@ -53,57 +53,58 @@ export const sendPlaceAgentStatus = async (
   agentStatus: boolean,
   portPath?: string
 ): Promise<void> => {
-    return  Promise.resolve();
-    //const resolvedPortPath: string | null =
-    //portPath ?? (await detectMonitorPort(DEFAULT_MONITOR_VID, DEFAULT_MONITOR_PID));
+    //return  Promise.resolve();
+    const resolvedPortPath: string | null =
+    portPath ?? (await detectMonitorPort(DEFAULT_MONITOR_VID, DEFAULT_MONITOR_PID));
   
-    //if (!resolvedPortPath) {
-    //  log(
-    //    "Could not detect monitor serial port "
-    //  );
-    //  return  Promise.resolve();
-    //}
+    if (resolvedPortPath==="") {
+      log(
+        "Could not detect monitor serial port "
+      );
+      return  Promise.resolve();
+    }
   
-    //const agentStatusValue: string = agentStatus ? '1' : '0';
-    //const command: string = `AT+PlaceAgentStatus=${agentName},${agentStatusValue}\r\n`;
-    //const port: SerialPort = new SerialPort({
-    //  path: resolvedPortPath,
-    //  baudRate: 115200,
-    //  autoOpen: false,
-    //});
-  
+    const agentStatusValue: string = agentStatus ? '1' : '0';
+    const command: string = `AT+PlaceAgentStatus=${agentName},${agentStatusValue}\r\n`;
+    log("resolvedPortPath", resolvedPortPath)
+    const port: SerialPort = new SerialPort({
+      path: resolvedPortPath.toString(),
+      baudRate: 115200
+    });
+    //await port.write('HELLO\n')
+    port.write(command)
     //await new Promise<void>((resolve, reject) => {
-    //  port.open((openError?: Error | null) => {
-    //    if (openError) {
-    //      reject(openError);
-    //      return;
-    //    }
+      //port.open((openError?: Error | null) => {
+      //  if (openError) {
+      //    reject(openError);
+      //    return;
+      //  }
   
-    //    port.write(command, (writeError?: Error | null) => {
-    //      if (writeError) {
-    //        void port.close();
-    //        reject(writeError);
-    //        return;
-    //      }
+      //  port.write(command, (writeError?: Error | null) => {
+      //    if (writeError) {
+      //      void port.close();
+      //      reject(writeError);
+      //      return;
+      //    }
   
-    //      port.drain((drainError?: Error | null) => {
-    //        if (drainError) {
-    //          void port.close();
-    //          reject(drainError);
-    //          return;
-    //        }
+      //    port.drain((drainError?: Error | null) => {
+      //      if (drainError) {
+      //        void port.close();
+      //        reject(drainError);
+      //        return;
+      //      }
   
-    //        port.close((closeError?: Error | null) => {
-    //          if (closeError) {
-    //            reject(closeError);
-    //            return;
-    //          }
+      //      port.close((closeError?: Error | null) => {
+      //        if (closeError) {
+      //          reject(closeError);
+      //          return;
+      //        }
   
-    //          resolve();
-    //        });
-    //      });
-    //    });
-    //  });
+      //        resolve();
+      //      });
+      //    });
+      //  });
+      //});
     //});
 };
 
@@ -147,7 +148,7 @@ export default Plugin.define({
             log("PROMPT PROCESSING STARTED", sessionID)
             log("event.data", event.data)
             activeSessions.add(sessionID)  
-            //await sendPlaceAgentStatus('OpenCode', true);
+            await sendPlaceAgentStatus('OpenCode', true, DEFAULT_SERIAL_PORT);
         } else if (
             (event.type === "session.execution.succeeded") ||
             (event.type === "session.execution.failed") ||
@@ -157,7 +158,7 @@ export default Plugin.define({
             log("PROMPT PROCESSING ENDED", sessionID)
             log("event.data", event.data)
             activeSessions.delete(sessionID)
-            //await sendPlaceAgentStatus('OpenCode', false);
+            await sendPlaceAgentStatus('OpenCode', false, DEFAULT_SERIAL_PORT);
         }
       }
     })()
