@@ -71,41 +71,8 @@ export const sendPlaceAgentStatus = async (
       path: resolvedPortPath.toString(),
       baudRate: 115200
     });
-    //await port.write('HELLO\n')
     port.write(command)
-    //await new Promise<void>((resolve, reject) => {
-      //port.open((openError?: Error | null) => {
-      //  if (openError) {
-      //    reject(openError);
-      //    return;
-      //  }
-  
-      //  port.write(command, (writeError?: Error | null) => {
-      //    if (writeError) {
-      //      void port.close();
-      //      reject(writeError);
-      //      return;
-      //    }
-  
-      //    port.drain((drainError?: Error | null) => {
-      //      if (drainError) {
-      //        void port.close();
-      //        reject(drainError);
-      //        return;
-      //      }
-  
-      //      port.close((closeError?: Error | null) => {
-      //        if (closeError) {
-      //          reject(closeError);
-      //          return;
-      //        }
-  
-      //        resolve();
-      //      });
-      //    });
-      //  });
-      //});
-    //});
+    port.close()
 };
 
 //LOGGING FUNCTION
@@ -119,6 +86,21 @@ function log(...args: unknown[]) {
     )
 }
 
+class Session{
+    constructor(
+        public id: string,
+        public name: string
+    ){
+
+    }
+}
+
+async function getSessionName(sessionID: string, ctx : Plugin.Context): Promise<string> {
+    const session = await ctx.session.get({ sessionID }).catch(() => undefined)
+    const sessionName = session?.title || "Untitled"
+    return sessionName
+}
+
 export default Plugin.define({
   id: PLUGIN_ID,
   async setup(ctx) {
@@ -128,13 +110,12 @@ export default Plugin.define({
     log("PROMPT PROCESSOR Plugin setup started")
     await ctx.storage.set("promptprocessor.version", "0.1.0")
 
-    const activeSessions = new Set<string>()
+    const activeSessions = new Set<Session>()
 
     // SUSCRIBE TO PROMPT PROESSING STARTED 
     const promptHook = await ctx.session.hook("prompt", async (event) => {
       //event.prompt.text = event.prompt.text.replaceAll("company-secret", "[redacted]")
         const sessionID = event.sessionID
-        activeSessions.add(sessionID)
         log("PROMPT CAPTURED BUT NOT MODIFIED", sessionID)
     })
     //SUSCRIBE TO SESSION EXECUTION STARTED AND SUCCEEDED EVENTS
@@ -147,7 +128,7 @@ export default Plugin.define({
             const sessionID = event.data.sessionID
             log("PROMPT PROCESSING STARTED", sessionID)
             log("event.data", event.data)
-            activeSessions.add(sessionID)  
+            activeSessions.add( new Session(sessionID, await getSessionName(sessionID, ctx)) )
             await sendPlaceAgentStatus('OpenCode', true, DEFAULT_SERIAL_PORT);
         } else if (
             (event.type === "session.execution.succeeded") ||
@@ -157,7 +138,12 @@ export default Plugin.define({
             const sessionID = event.data.sessionID
             log("PROMPT PROCESSING ENDED", sessionID)
             log("event.data", event.data)
-            activeSessions.delete(sessionID)
+            for (const session of activeSessions) {
+              if( session.id === sessionID ) {
+                activeSessions.delete(session)
+                break // remove if id is unique
+              }
+            }
             await sendPlaceAgentStatus('OpenCode', false, DEFAULT_SERIAL_PORT);
         }
       }
