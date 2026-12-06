@@ -1,9 +1,7 @@
 import { Plugin } from "@opencode/plugin"
 import { PLUGIN_ID } from "./constants"
-
 import { appendFileSync } from "node:fs"
-
-import { SerialPort } from 'serialport';
+import { list } from 'bun-serial'
 
 //SERIAL PORT CODE
 const ACTIVE_STATUSES: ReadonlySet<string> = new Set(['running', 'streaming']);
@@ -11,34 +9,44 @@ const END_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'completed', 'er
 const HEX_ID_LENGTH: number = 4;
 const DEFAULT_MONITOR_VID: string = '3030';
 const DEFAULT_MONITOR_PID: string = '1001';
-type SerialPortInfo = Awaited<ReturnType<typeof SerialPort.list>>[number];
+//type SerialPortInfo = Awaited<ReturnType<typeof SerialPort.list>>[number];
 
 const normalizeUsbId = (value: string): string =>
   value.trim().toLowerCase().replace(/^0x/, '').padStart(HEX_ID_LENGTH, '0');
 
-//export const detectMonitorPort = async (vid: string, pid: string): Promise<string | null> => {
-//  const normalizedVid: string = normalizeUsbId(vid);
-//  const normalizedPid: string = normalizeUsbId(pid);
-//  const ports: SerialPortInfo[] = await SerialPort.list();
-//
-//  for (const port of ports) {
-//    if (!port.vendorId || !port.productId) {
-//      continue;
-//    }
-//
-//    if (normalizeUsbId(port.vendorId) !== normalizedVid) {
-//      continue;
-//    }
-//
-//    if (normalizeUsbId(port.productId) !== normalizedPid) {
-//      continue;
-//    }
-//
-//    return port.path;
-//  }
-//
-//  return null;
-//};
+
+const detectMonitorPort = async (vid: string, pid: string): Promise<string | null> => {
+  const normalizedVid: string = normalizeUsbId(vid);
+  const normalizedPid: string = normalizeUsbId(pid);
+  console.log(Object.getOwnPropertyNames(SerialPort));
+
+  try{
+      //const ports = await SerialPort.list();
+      //const ports = await SerialPort.list()
+      for (const port of await list()) {
+          if (!port.vendorId || !port.productId) {
+            continue;
+          }
+
+          if (normalizeUsbId(port.vendorId) !== normalizedVid) {
+            continue;
+          }
+
+          if (normalizeUsbId(port.productId) !== normalizedPid) {
+            continue;
+          }
+
+          return port.path;
+      }
+  }
+  catch (error) {
+        log("Error detecting monitor serial port", error)
+        return null
+  }
+
+
+  return null;
+};
 
 export const sendPlaceAgentStatus = async (
   agentName: string,
