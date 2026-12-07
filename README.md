@@ -68,14 +68,12 @@ You can set the port with this settings in your opencode.json/jsonc:
 
 ```json
 "plugins": [
-    ...,
     {
       "package": "./plugins/prompt_processing_plugin",
       "options": {
         "serialPort": "COM4"
       }
     },
-    ...
   ]
 ```
 
