@@ -114,7 +114,8 @@ export default Plugin.define({
     await ctx.storage.set("promptprocessor.version", "0.1.0")
 
     const activeSessions = new Set<Session>()
-
+    const serialPort =
+      typeof ctx.options.serialPort === "string" ? ctx.options.serialPort.trim() : DEFAULT_SERIAL_PORT
     // SUSCRIBE TO PROMPT PROESSING STARTED 
     const promptHook = await ctx.session.hook("prompt", async (event) => {
       //event.prompt.text = event.prompt.text.replaceAll("company-secret", "[redacted]")
@@ -133,7 +134,7 @@ export default Plugin.define({
             log("event.data", event.data)
             const session = new Session(sessionID, await getSessionName(sessionID, ctx))
             activeSessions.add( session ) 
-            await sendPlaceAgentStatus(session.toString(), true, ctx.options.serialPort.trim());
+            await sendPlaceAgentStatus(session.toString(), true, serialPort);
         } else if (
             (event.type === "session.execution.succeeded") ||
             (event.type === "session.execution.failed") ||
@@ -151,7 +152,7 @@ export default Plugin.define({
               }
             }
             if (session){
-                await sendPlaceAgentStatus(session.toString(), false, ctx.options.serialPort.trim());
+                await sendPlaceAgentStatus(session.toString(), false, serialPort);
             }
         }
       }
