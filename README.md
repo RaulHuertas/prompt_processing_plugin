@@ -171,6 +171,10 @@ The repository intentionally keeps URLs in documentation rather than copying lar
 This command launches a stand alone instances and runs the prompt 'test prompt'
 opencode run --standalone --print-logs --log-level debug  --model nvidia/moonshotai/kimi-k3.1-pro  "test prompt"
 
+# Static checks
+```
+bun --check src/index.ts; bun run verify
+```
 # Monitor de debuf file with:
 Windows:
 

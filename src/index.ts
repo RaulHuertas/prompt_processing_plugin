@@ -23,7 +23,7 @@ const detectMonitorPort = async (vid: string, pid: string): Promise<string> => {
       //const ports = await SerialPort.list();
       //const ports = await SerialPort.list()
       for (const port of await list()) {
-          log("Detected serial port:", port.path, "VID:", port.vendorId, "PID:", port.productId);
+          //log("Detected serial port:", port.path, "VID:", port.vendorId, "PID:", port.productId);
           if (!port.vendorId || !port.productId) {
             continue;
           }
@@ -40,7 +40,7 @@ const detectMonitorPort = async (vid: string, pid: string): Promise<string> => {
       }
   }
   catch (error) {
-        log("Error detecting monitor serial port", error)
+        //log("Error detecting monitor serial port", error)
         return ""
   }
 
@@ -58,15 +58,15 @@ export const sendPlaceAgentStatus = async (
     portPath ?? (await detectMonitorPort(DEFAULT_MONITOR_VID, DEFAULT_MONITOR_PID));
   
     if (resolvedPortPath==="") {
-      log(
-        "Could not detect monitor serial port "
-      );
+      //log(
+      //  "Could not detect monitor serial port "
+      //);
       return  Promise.resolve();
     }
   
     const agentStatusValue: string = agentStatus ? '1' : '0';
     const command: string = `AT+PlaceAgentStatus=${agentName},${agentStatusValue}\r\n`;
-    log("resolvedPortPath", resolvedPortPath)
+    //log("resolvedPortPath", resolvedPortPath)
     const port: SerialPort = new SerialPort({
       path: resolvedPortPath.toString(),
       baudRate: 115200
@@ -94,7 +94,7 @@ class Session{
 
     }
     toString(): string {
-        return this.name.substr(0,8)
+        return this.name.substr(0,10)
     }
 }
 
@@ -110,7 +110,6 @@ export default Plugin.define({
 
     const controller = new AbortController()
 
-    log("PROMPT PROCESSOR Plugin setup started")
     await ctx.storage.set("promptprocessor.version", "0.1.0")
 
     const activeSessions = new Set<Session>()
@@ -120,18 +119,18 @@ export default Plugin.define({
     const promptHook = await ctx.session.hook("prompt", async (event) => {
       //event.prompt.text = event.prompt.text.replaceAll("company-secret", "[redacted]")
         const sessionID = event.sessionID
-        log("PROMPT CAPTURED BUT NOT MODIFIED", sessionID)
+        //log("PROMPT CAPTURED BUT NOT MODIFIED", sessionID)
     })
     //SUSCRIBE TO SESSION EXECUTION STARTED AND SUCCEEDED EVENTS
     void (async () => {
       for await (const event of ctx.event.subscribe({
         signal: controller.signal,
       })) {
-        log("EVENT RECEIVED", event.type, event.data)
+        //log("EVENT RECEIVED", event.type, event.data)
         if (event.type === "session.execution.started"){
             const sessionID = event.data.sessionID
-            log("PROMPT PROCESSING STARTED", sessionID)
-            log("event.data", event.data)
+            //log("PROMPT PROCESSING STARTED", sessionID)
+            //log("event.data", event.data)
             const session = new Session(sessionID, await getSessionName(sessionID, ctx))
             activeSessions.add( session ) 
             await sendPlaceAgentStatus(session.toString(), true, serialPort);
@@ -141,8 +140,8 @@ export default Plugin.define({
             (event.type === "session.execution.interrupted")
         ){
             const sessionID = event.data.sessionID
-            log("PROMPT PROCESSING ENDED", sessionID)
-            log("event.data", event.data)
+            //log("PROMPT PROCESSING ENDED", sessionID)
+            //log("event.data", event.data)
             var session : Session | undefined = undefined;
             for (const session_elm of activeSessions) {
               if( session_elm.id === sessionID ) {
@@ -158,7 +157,7 @@ export default Plugin.define({
       }
     })()
 
-    log("PROMPT PROCESSOR Plugin setup finished")
+    //log("PROMPT PROCESSOR Plugin setup finished")
 
     return () => controller.abort()
   },
