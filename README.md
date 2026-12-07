@@ -1,5 +1,9 @@
 # OpenCode 2 Plugin session monitor 
 
+
+![Image of a display showing the 'finished' status of a session named 'starcraft'](images/Sessions.jpeg)
+
+
 A small plugin that sends the status of the session to a external device for tracking progress
 
 > Version: **1.0.0**  
@@ -79,4 +83,7 @@ Linux/Unix:
 ```
 tail -f plugin-debug.log
 ```
+## External display
+The external display is a XIAO Round Display with a XIAO S3 sense. The Arduino repo of the software is in the following URL:
+https://github.com/RaulHuertas/OpenCodeXIAORoundDisplayMonitor
 
