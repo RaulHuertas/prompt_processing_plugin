@@ -62,6 +62,24 @@ See `docs/V2-COMPATIBILITY.md` before changing plugin entrypoints or configurati
 
 The repository intentionally keeps URLs in documentation rather than copying large API definitions that can become stale.
 
+## Configuration
+
+You can set the port with this settings in your opencode.json/jsonc:
+
+```json
+"plugins": [
+    ...,
+    {
+      "package": "./plugins/prompt_processing_plugin",
+      "options": {
+        "serialPort": "COM4"
+      }
+    },
+    ...
+  ]
+```
+
+
 
 ## Testing
 
