@@ -1,10 +1,11 @@
 # OpenCode 2 Plugin session monitor 
 
 
+A small plugin that sends the status of the session to a external device for tracking progress
+
+Image of a display showing the 'finished' status of a session named 'starcraft'
 ![Image of a display showing the 'finished' status of a session named 'starcraft'](images/Sessions.jpeg)
 
-
-A small plugin that sends the status of the session to a external device for tracking progress
 
 > Version: **1.0.0**  
 > Target: **OpenCode 2 native plugin API**  
