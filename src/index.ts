@@ -133,7 +133,7 @@ export default Plugin.define({
             log("event.data", event.data)
             const session = new Session(sessionID, await getSessionName(sessionID, ctx))
             activeSessions.add( session ) 
-            await sendPlaceAgentStatus(session.toString(), true, DEFAULT_SERIAL_PORT);
+            await sendPlaceAgentStatus(session.toString(), true, ctx.options.serialPort.trim());
         } else if (
             (event.type === "session.execution.succeeded") ||
             (event.type === "session.execution.failed") ||
@@ -151,7 +151,7 @@ export default Plugin.define({
               }
             }
             if (session){
-                await sendPlaceAgentStatus(session.toString(), false, DEFAULT_SERIAL_PORT);
+                await sendPlaceAgentStatus(session.toString(), false, ctx.options.serialPort.trim());
             }
         }
       }
