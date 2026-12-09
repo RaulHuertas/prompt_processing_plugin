@@ -49,6 +49,7 @@ const detectMonitorPort = async (vid: string, pid: string): Promise<string> => {
 };
 
 export const sendPlaceAgentStatus = async (
+  agentID: string,
   agentName: string,
   agentStatus: boolean,
   portPath?: string
@@ -65,7 +66,7 @@ export const sendPlaceAgentStatus = async (
     }
   
     const agentStatusValue: string = agentStatus ? '1' : '0';
-    const command: string = `AT+PlaceAgentStatus=${agentName},${agentStatusValue}\r\n`;
+    const command: string = `AT+PlaceAgentStatus=${agentName},${agentName},${agentStatusValue}\r\n`;
     //log("resolvedPortPath", resolvedPortPath)
     const port: SerialPort = new SerialPort({
       path: resolvedPortPath.toString(),
@@ -131,9 +132,10 @@ export default Plugin.define({
             const sessionID = event.data.sessionID
             //log("PROMPT PROCESSING STARTED", sessionID)
             //log("event.data", event.data)
-            const session = new Session(sessionID, await getSessionName(sessionID, ctx))
+            var sessionName = await getSessionName(sessionID, ctx)
+            const session = new Session(sessionID, sessionName)
             activeSessions.add( session ) 
-            await sendPlaceAgentStatus(session.toString(), true, serialPort);
+            await sendPlaceAgentStatus(sessionID, session.name, true, serialPort);
         } else if (
             (event.type === "session.execution.succeeded") ||
             (event.type === "session.execution.failed") ||
@@ -151,7 +153,7 @@ export default Plugin.define({
               }
             }
             if (session){
-                await sendPlaceAgentStatus(session.toString(), false, serialPort);
+                await sendPlaceAgentStatus(sessionID, session.name, false, serialPort);
             }
         }
       }
