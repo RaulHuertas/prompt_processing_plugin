@@ -66,7 +66,7 @@ export const sendPlaceAgentStatus = async (
     }
   
     const agentStatusValue: string = agentStatus ? '1' : '0';
-    const command: string = `AT+PlaceAgentStatus=${agentName},${agentName},${agentStatusValue}\r\n`;
+    const command: string = `AT+PlaceAgentStatus=${agentID},${agentName},${agentStatusValue}\r\n`;
     //log("resolvedPortPath", resolvedPortPath)
     const port: SerialPort = new SerialPort({
       path: resolvedPortPath.toString(),
@@ -88,14 +88,14 @@ function log(...args: unknown[]) {
 }
 
 class Session{
+    public id: string;
+    public name: string;
     constructor(
-        public id: string,
-        public name: string
+        id: string,
+        name: string
     ){
-
-    }
-    toString(): string {
-        return this.name.substr(0,10)
+        this.id = id;
+        this.name = name;
     }
 }
 
@@ -120,7 +120,7 @@ export default Plugin.define({
     const promptHook = await ctx.session.hook("prompt", async (event) => {
       //event.prompt.text = event.prompt.text.replaceAll("company-secret", "[redacted]")
         const sessionID = event.sessionID
-        //log("PROMPT CAPTURED BUT NOT MODIFIED", sessionID)
+        log("PROMPT CAPTURED BUT NOT MODIFIED", sessionID)
     })
     //SUSCRIBE TO SESSION EXECUTION STARTED AND SUCCEEDED EVENTS
     void (async () => {
@@ -130,12 +130,23 @@ export default Plugin.define({
         //log("EVENT RECEIVED", event.type, event.data)
         if (event.type === "session.execution.started"){
             const sessionID = event.data.sessionID
-            //log("PROMPT PROCESSING STARTED", sessionID)
             //log("event.data", event.data)
             var sessionName = await getSessionName(sessionID, ctx)
             const session = new Session(sessionID, sessionName)
             activeSessions.add( session ) 
             await sendPlaceAgentStatus(sessionID, session.name, true, serialPort);
+            log("PROMPT PROCESSING STARTED", sessionID, session.name)
+        } else if (event.type === "session.renamed") {
+            const sessionID = event.data.sessionID
+            for (const activeSession of activeSessions) {
+              if (activeSession.id !== sessionID) {
+                continue
+              }
+              activeSession.name = event.data.title
+              log("PROMPT PROCESSING RENAMED", sessionID, activeSession.name)
+              await sendPlaceAgentStatus(sessionID, activeSession.name, true, serialPort);
+              break
+            }
         } else if (
             (event.type === "session.execution.succeeded") ||
             (event.type === "session.execution.failed") ||
